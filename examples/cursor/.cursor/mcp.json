@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "mirai-insights": {
+      "url": "https://mcp.mirai-insights.com/mcp",
+      "headers": {
+        "X-API-Key": "${env:MIRAI_API_KEY}"
+      }
+    }
+  }
+}
