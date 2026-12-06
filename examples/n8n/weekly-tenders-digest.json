@@ -1,0 +1,33 @@
+{
+  "name": "Mirai: weekly SA tenders and rates digest",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [ { "field": "weeks", "triggerAtDay": [1], "triggerAtHour": 7 } ] } },
+      "id": "a1", "name": "Every Monday 07:00", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0]
+    },
+    {
+      "parameters": { "url": "https://mcp.mirai-insights.com/v1/tools/tenders_closing_soon", "sendQuery": true,
+        "queryParameters": { "parameters": [ { "name": "days", "value": "7" }, { "name": "limit", "value": "25" } ] }, "options": {} },
+      "id": "a2", "name": "Tenders closing in 7 days", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [240, -100]
+    },
+    {
+      "parameters": { "url": "https://mcp.mirai-insights.com/v1/tools/sarb_key_rates", "options": {} },
+      "id": "a3", "name": "SARB key rates", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [240, 100]
+    },
+    {
+      "parameters": { "mode": "combine", "combineBy": "combineByPosition", "options": {} },
+      "id": "a4", "name": "Merge", "type": "n8n-nodes-base.merge", "typeVersion": 3, "position": [480, 0]
+    },
+    {
+      "parameters": { "jsCode": "const items = $input.all();\nconst t = items[0].json;\nconst tenders = (t.data && (t.data.tenders || t.data.results || t.data)) || [];\nconst r = $('SARB key rates').first().json.data || {};\nconst lines = (Array.isArray(tenders) ? tenders : []).slice(0, 25).map(x => `- ${x.title || x.description || x.ocid} | ${x.buyer || ''} | closes ${x.closing_date || x.tender_period_end || ''}`);\nconst text = `SA tenders closing this week (${lines.length})\\n${lines.join('\\n')}\\n\\nRepo ${r.repo?.value}% | Prime ${r.prime?.value}% | CPI ${r.cpi?.value}%\\nSources: National Treasury eTenders (PDDL 1.0); South African Reserve Bank. Via Mirai Insights Data.`;\nreturn [{ json: { text } }];" },
+      "id": "a5", "name": "Format digest", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "Every Monday 07:00": { "main": [ [ { "node": "Tenders closing in 7 days", "type": "main", "index": 0 }, { "node": "SARB key rates", "type": "main", "index": 0 } ] ] },
+    "Tenders closing in 7 days": { "main": [ [ { "node": "Merge", "type": "main", "index": 0 } ] ] },
+    "SARB key rates": { "main": [ [ { "node": "Merge", "type": "main", "index": 1 } ] ] },
+    "Merge": { "main": [ [ { "node": "Format digest", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
